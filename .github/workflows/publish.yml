@@ -48,8 +48,13 @@ jobs:
             - name: Build
               run: gem build prontuno.gemspec
 
+            # The first push through a pending trusted publisher must name the RubyGems.org account
+            # that will own the gem. Set the RUBYGEMS_OWNER_ID repository variable to that account's
+            # ID, shown on its Pending Trusted Publishers page. Later pushes don't need it.
             - name: Configure RubyGems credentials
-              uses: rubygems/configure-rubygems-credentials@v1
+              uses: rubygems/configure-rubygems-credentials@v2.2.0
+              with:
+                  owner: ${{ vars.RUBYGEMS_OWNER_ID }}
 
             - name: Publish
               run: gem push prontuno-*.gem
