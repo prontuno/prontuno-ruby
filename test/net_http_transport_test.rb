@@ -25,10 +25,16 @@ class NetHttpTransportTest < Minitest::Test
     @threads << Thread.new do
       loop do
         socket = @server.accept
-        received = read_request(socket)
-        @received << received
-        respond.call(socket, received)
-        socket.close unless socket.closed?
+        begin
+          received = read_request(socket)
+          @received << received
+          respond.call(socket, received)
+        rescue Errno::ECONNRESET, Errno::EPIPE
+          # The client hung up first, for example after rejecting an oversized body.
+          nil
+        ensure
+          socket.close unless socket.closed?
+        end
       end
     rescue IOError, Errno::EBADF
       nil
