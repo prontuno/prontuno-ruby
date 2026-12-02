@@ -1,0 +1,55 @@
+name: Publish
+
+# Publishes to RubyGems when a GitHub release is published. RubyGems authenticates this workflow
+# as a trusted publisher (OIDC), so no RubyGems API key is stored.
+on:
+    release:
+        types: [published]
+
+permissions:
+    contents: read
+    id-token: write
+
+concurrency:
+    group: publish
+    cancel-in-progress: false
+
+jobs:
+    publish:
+        name: Publish to RubyGems
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        environment: rubygems
+
+        steps:
+            - name: Check out repository
+              uses: actions/checkout@v6
+
+            - name: Set up Ruby
+              uses: ruby/setup-ruby@v1
+              with:
+                  ruby-version: "3.4"
+                  bundler-cache: true
+
+            - name: Check the release tag matches the gem version
+              env:
+                  TAG: ${{ github.event.release.tag_name }}
+              run: |
+                  VERSION="v$(ruby -Ilib -rprontuno/version -e 'print Prontuno::VERSION')"
+                  if [ "$TAG" != "$VERSION" ]; then
+                      echo "Release tag $TAG doesn't match lib/prontuno/version.rb version $VERSION." >&2
+                      exit 1
+                  fi
+
+            # Runs RuboCop, then the tests.
+            - name: Quality checks and tests
+              run: bundle exec rake
+
+            - name: Build
+              run: gem build prontuno.gemspec
+
+            - name: Configure RubyGems credentials
+              uses: rubygems/configure-rubygems-credentials@v1
+
+            - name: Publish
+              run: gem push prontuno-*.gem
