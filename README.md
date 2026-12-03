@@ -1,6 +1,6 @@
 # Prontuno Ruby SDK
 
-Ruby client for the [Prontuno API](https://prontuno.com/api-reference/general/introduction/). It supports email delivery, sending domains, suppressions, webhook endpoints, API keys, SMTP credentials, usage, cursor pagination, and signed webhook events.
+Ruby client for the [Prontuno API](https://prontuno.com/api-reference/general/introduction/). It supports email delivery, sending domains, suppressions, webhook endpoints, API keys, SMTP credentials, usage, cursor pagination, and signed webhook events. It also includes an [Action Mailer delivery method](#rails-and-action-mailer) for Rails.
 
 ## Installation
 
@@ -387,6 +387,56 @@ end
 | `Prontuno::ResponseSizeError`                 | The response was larger than `max_response_size`. A subclass of `ConnectionError`, never retried.              |
 | `Prontuno::WebhookSignatureVerificationError` | A webhook signature is missing, malformed, stale, or doesn't match.                                             |
 | `Prontuno::WebhookPayloadError`               | A verified webhook payload isn't a valid event.                                                                 |
+
+## Rails and Action Mailer
+
+The gem includes an Action Mailer delivery method, so your mailers, Devise emails, and anything else built on Action Mailer send through Prontuno. It's registered as `:prontuno` when the gem loads in a Rails app; there's nothing else to install.
+
+```ruby
+# config/environments/production.rb
+config.action_mailer.delivery_method = :prontuno
+config.action_mailer.prontuno_settings = {
+  api_key: Rails.application.credentials.dig(:prontuno, :sending_key)
+}
+```
+
+Then send email the usual Rails way:
+
+```ruby
+class ReportMailer < ApplicationMailer
+  default from: "Acme <hello@mg.example.com>"
+
+  def ready(user)
+    headers["X-Entity-Ref-ID"] = "report-123"
+    attachments["report.pdf"] = File.binread("report.pdf")
+    attachments.inline["logo.png"] = File.binread("logo.png")
+    mail(to: user.email, reply_to: "support@example.com", subject: "Your report")
+  end
+end
+
+message = ReportMailer.ready(user).deliver_now
+message.prontuno_response # => { emails: [{ id: "...", to: "...", status: "queued", ... }] }
+```
+
+Use a sending key bound to the domain you send from. `prontuno_settings` takes:
+
+| Setting       | Description                                                                         |
+| ------------- | ----------------------------------------------------------------------------------- |
+| `api_key`     | Sending key. Defaults to `ENV["PRONTUNO_API_KEY"]`.                                 |
+| `base_url`    | API endpoint. Defaults to `ENV["PRONTUNO_BASE_URL"]`, then the production API.      |
+| `timeout`     | Seconds allowed for each attempt (default 30).                                      |
+| `max_retries` | Retries for transient failures (default 2).                                         |
+| `client`      | A `Prontuno::Client` to send with instead, for example one with custom settings.    |
+
+Each message is sent in its own request with a fresh idempotency key, so a timeout or `5xx` is retried without sending the email twice. Text and HTML parts, `cc`, `bcc`, `reply_to`, custom headers, attachments, and inline attachments are supported. A message Prontuno can't send raises `Prontuno::Mailer::UnsupportedMessageError`: one with only `cc` or `bcc` recipients, more than one `from` or `reply_to` address, or no text or HTML part. Action Mailer's `raise_delivery_errors` setting decides whether delivery errors are raised.
+
+Outside Rails, the same delivery method works with the [mail](https://github.com/mikel/mail) gem:
+
+```ruby
+Mail.defaults do
+  delivery_method Prontuno::Mailer, api_key: ENV.fetch("PRONTUNO_SENDING_KEY")
+end
+```
 
 ## Webhooks
 
