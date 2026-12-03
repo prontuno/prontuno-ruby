@@ -10,7 +10,8 @@ Gem::Specification.new do |spec|
 
   spec.summary = "Official Ruby SDK for the Prontuno email API"
   spec.description = "Send transactional email and manage domains, suppressions, webhooks, " \
-                     "API keys and SMTP credentials with the Prontuno API, and verify signed webhook events."
+                     "API keys and SMTP credentials with the Prontuno API, verify signed webhook events, " \
+                     "and deliver Action Mailer email through Prontuno."
   spec.homepage = "https://github.com/prontuno/prontuno-ruby"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.1"

@@ -17,6 +17,8 @@ require_relative "prontuno/resources/api_keys"
 require_relative "prontuno/resources/smtp_credentials"
 require_relative "prontuno/resources/usage"
 require_relative "prontuno/client"
+require_relative "prontuno/mailer"
+require_relative "prontuno/railtie" if defined?(Rails::Railtie)
 
 # The official Ruby SDK for the Prontuno email API.
 module Prontuno
