@@ -15,3 +15,6 @@ gem "simplecov", "~> 0.22", require: false
 rails_requirement = ENV.fetch("RAILS_VERSION", nil)&.then { |version| "~> #{version}.0" } || ">= 7.1"
 gem "actionmailer", rails_requirement
 gem "railties", rails_requirement
+
+# Windows has no system time zone database, which Rails needs to boot in the Railtie test.
+gem "tzinfo-data" if Gem.win_platform?
