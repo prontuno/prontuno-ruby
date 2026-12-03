@@ -79,7 +79,7 @@ prontuno = Prontuno::Client.new(
 )
 ```
 
-`app_info` identifies your application in Prontuno's logs. It's added after the SDK's own User-Agent, so requests are sent as `prontuno-ruby/0.1.0 my-app/1.2.0`. It must be a single line.
+`app_info` identifies your application in Prontuno's logs. It's added after the SDK's own User-Agent, so requests are sent as `prontuno-ruby/0.2.0 my-app/1.2.0`. It must be a single line.
 
 The base URL defaults to `https://api.prontuno.net/v1`. To point every client at a different endpoint without code changes, set `PRONTUNO_BASE_URL` in the environment; an explicit `base_url` option takes precedence, and a blank value falls back to the default.
 
